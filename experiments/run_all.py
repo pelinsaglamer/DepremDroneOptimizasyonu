@@ -32,7 +32,7 @@ from uavnet.evaluate import connected_component, evaluate, single_failure  # noq
 from uavnet.heuristics import (connected_greedy, naive_kmeans,  # noqa: E402
                                simulated_annealing)
 from uavnet.instance import build_instance  # noqa: E402
-from uavnet.milp import solve  # noqa: E402
+from uavnet.milp import row_generation, solve  # noqa: E402
 
 RAW = ROOT / "results" / "raw"
 _DEMAND = None
@@ -68,7 +68,9 @@ def _clean(o):
 
 def save(eid, data):
     RAW.mkdir(parents=True, exist_ok=True)
+    import highspy
     data = dict(data, _env=dict(python=platform.python_version(), scipy=scipy.__version__,
+                                highs=highspy.Highs().version(),
                                 machine=platform.machine(), processor=platform.processor(),
                                 when=time.strftime("%Y-%m-%d %H:%M:%S")))
     (RAW / f"{eid}.json").write_text(json.dumps(_clean(data), indent=1))
@@ -84,7 +86,7 @@ def run_milp(inst, tl, **kw):
     r = solve(inst, time_limit=tl, **kw)
     ev = evaluate(inst, r["sites"])
     return dict(sites=r["sites"], obj=r["obj"], bound=r["bound"], gap=r["gap"],
-                status=int(r["status"]), t=r["t_solve"], t_build=r["t_build"],
+                status=str(r["status"]), warm_obj=r.get("warm_obj"), t=r["t_solve"], t_build=r["t_build"],
                 nodes=r.get("nodes"), n_vars=r["n_vars"], n_cons=r["n_cons"], **ev)
 
 
@@ -104,14 +106,18 @@ def run_sa(inst, seeds=(0,), K=None):
                 t_mean=float(np.mean([r["t"] for r in runs])), all=vals)
 
 
-def core_methods(inst, tl, sa_seeds=(0,), naive=True):
+def core_methods(inst, tl, sa_seeds=(0,), naive=True, cold=False):
+    """M0/M1 baselines, M4 greedy, M5 SA, M2 MILP warm-started from SA,
+    optionally M2 cold (no incumbent), M3 LP bound."""
     out = {}
     if naive:
         out["kmeans"] = run_heur(inst, naive_kmeans)
         out["mclp"] = run_milp(inst, tl, connectivity=False)
     out["greedy"] = run_heur(inst, connected_greedy)
     out["sa"] = run_sa(inst, sa_seeds)
-    out["milp"] = run_milp(inst, tl)
+    out["milp"] = run_milp(inst, tl, warm_sites=out["sa"]["sites"])
+    if cold:
+        out["milp_cold"] = run_milp(inst, tl)
     lp = solve(inst, relax=True)
     out["lp"] = dict(bound=lp["obj"], t=lp["t_solve"])
     return out
@@ -121,7 +127,7 @@ def core_methods(inst, tl, sa_seeds=(0,), naive=True):
 def E1():
     """Headline instance: all methods, maps, Table I."""
     inst = make()
-    res = core_methods(inst, cfg.TL_MAIN, cfg.SA_SEEDS)
+    res = core_methods(inst, cfg.TL_MAIN, cfg.SA_SEEDS, cold=True)
     xy, w, meta = demand()
     save("E1", dict(instance=inst.summary(), meta=meta, methods=res))
 
@@ -143,11 +149,12 @@ def E3():
     rows = []
     for sp in cfg.SPACING_SWEEP:
         inst = make(spacing=sp)
-        r = core_methods(inst, cfg.TL_SCALE, naive=False)
+        r = core_methods(inst, cfg.TL_SCALE, naive=False, cold=True)
         row = dict(spacing=sp, nJ=inst.nJ, **{m: {k: v for k, v in d.items() if k != "sites"}
                                              for m, d in r.items()})
         if sp in cfg.ABLATION_SPACINGS:
-            nc = run_milp(inst, cfg.TL_SCALE, neighbor_cut=False)
+            nc = run_milp(inst, cfg.TL_SCALE, neighbor_cut=False,
+                          warm_sites=r["sa"]["sites"])
             row["milp_nocut"] = {k: v for k, v in nc.items() if k != "sites"}
             lpn = solve(inst, relax=True, neighbor_cut=False)
             row["lp_nocut"] = dict(bound=lpn["obj"])
@@ -197,12 +204,9 @@ def _articulation(inst, sites):
 def E5():
     """Robustness to a single UAV failure; price of the degree-2 safeguard."""
     inst = make()
-    res = dict(
-        greedy=run_heur(inst, connected_greedy),
-        sa=run_sa(inst, (0,)),
-        milp=run_milp(inst, cfg.TL_MAIN),
-        milp_deg2=run_milp(inst, cfg.TL_MAIN, robust_degree=True),
-    )
+    res = dict(greedy=run_heur(inst, connected_greedy), sa=run_sa(inst, (0,)))
+    res["milp"] = run_milp(inst, cfg.TL_MAIN, warm_sites=res["sa"]["sites"])
+    res["milp_deg2"] = run_milp(inst, cfg.TL_MAIN, robust_degree=True)
     for d in res.values():
         exp, worst = single_failure(inst, d["sites"])
         d.update(fail_mean=exp, fail_worst=worst,
@@ -220,7 +224,14 @@ def E6():
                     r_c=cfg.R_C, pl_max=cfg.PL_MAX))
 
 
-EXPERIMENTS = dict(E1=E1, E2=E2, E3=E3, E4=E4, E5=E5, E6=E6)
+def E7():
+    """Alternative exact method: row generation with node-separator cuts."""
+    inst = make()
+    r = row_generation(inst, time_limit=cfg.TL_MAIN)
+    save("E7", dict(solved=r["solved"], obj=r["obj"], t=r["t"], traj=r["traj"]))
+
+
+EXPERIMENTS = dict(E1=E1, E2=E2, E3=E3, E4=E4, E5=E5, E6=E6, E7=E7)
 
 
 def _run(eid):

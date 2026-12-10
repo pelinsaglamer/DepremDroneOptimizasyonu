@@ -275,7 +275,8 @@ GitHub deposu: https://github.com/pelinsaglamer/DepremDroneOptimizasyonu
 | `run_all.py`, `make_figures.py`, grafiksel özet betiği | Claude | ✅ |
 | Makale: Introduction, Related Work, Formulation, Method, Setup | Claude | ✅ |
 | GitHub deposuna bağlanma ve ilk commit | Claude | ✅ |
-| Tüm deneylerin çalıştırılması (E1–E6, ~1–2 saat) | Bilgisayar | ⏳ |
+| Tüm deneylerin çalıştırılması (E1–E7) | Bilgisayar | ✅ |
+| (Gün 2'den öne çekildi) SA warm start ile MILP, E7 satır üretimi, Results + Conclusion + Abstract, tam taslak PDF (7 sayfa) | Claude | ✅ |
 
 ### Gün 2: 11 Aralık Cuma (Sonuçlar + Tam Taslak)
 | İş | Kim |
@@ -326,8 +327,8 @@ Varsayılan parametreler (`experiments/config.py`): h=120 m, PL_max=105 dB, kent
 - [x] `heuristics.py`: M0 (k-means), M4 (oran açgözlü), M5 (SA)
 - [x] `evaluate.py`: BFS bağlılık kontrolü, kapasiteli atama LP'si, tek arıza analizi
 - [x] `run_all.py` ve `make_figures.py`
-- [ ] Deneylerin tamamlanması ve sonuçların dondurulması
-- [ ] Makale taslağı (`paper/main.tex`)
-- [ ] Grafiksel özet
+- [x] Deneylerin tamamlanması ve sonuçların dondurulması (`v1-results`)
+- [x] Makale tam taslağı (`paper/main.tex`, 7 sayfa)
+- [x] Grafiksel özet (ilk sürüm; Gün 3'te son rötuş)
 - [ ] README, `requirements.txt` ve GitHub
 - [ ] Son kontrol: Her sayı ve şekil `run_all.py` tarafından üretiliyor mu?

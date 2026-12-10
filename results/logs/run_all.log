@@ -1,0 +1,42 @@
+E2 K 2
+E3 spacing 500.0
+E2 K 4
+E3 spacing 400.0
+R_b 500.0
+E2 K 6
+R_b 650.0
+E2 K 8
+R_b 800.0
+E2 K 10
+R_b 1000.0
+E2 K 12
+R_b 1300.0
+C 10000.0
+E2 K 14
+C 15000.0
+E2 K 16
+C 20000.0
+E2 K 18
+C 30000.0
+E3 spacing 300.0
+C inf
+E2 K 20
+h 60.0
+[done] E1 in 1206s
+[done] E2 in 1082s
+h 90.0
+h 120.0
+h 150.0
+E3 spacing 250.0
+h 200.0
+gw SE outskirts
+gw W edge
+gw city centre
+E3 spacing 200.0
+[done] E3 in 2265s
+[done] E4 in 1975s
+[done] E5 in 1201s
+[done] E6 in 0s
+[done] E7 in 600s
+graphical abstract -> /Users/pelinsaglamer/Desktop/OptimizationProject/graphical_abstract
+figures -> /Users/pelinsaglamer/Desktop/OptimizationProject/results/figures | tables -> /Users/pelinsaglamer/Desktop/OptimizationProject/results/tables

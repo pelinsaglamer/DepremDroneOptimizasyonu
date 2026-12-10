@@ -9,3 +9,4 @@ paper/*.blg
 paper/*.out
 .DS_Store
 cache/
+results/raw_v0/

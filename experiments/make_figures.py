@@ -23,12 +23,13 @@ TAB = ROOT / "results" / "tables"
 # Categorical slots in fixed order (reference palette, light mode). Colour
 # follows the method everywhere in the paper.
 METHODS = {
-    "milp":   ("MILP (exact)",          "#257de0"),
+    "milp":   ("MILP, SA warm start",   "#257de0"),
     "sa":     ("Simulated annealing",   "#f47230"),
     "greedy": ("Connected greedy",      "#00b894"),
     "mclp":   ("MCLP, no backhaul",     "#f2a600"),
     "kmeans": ("k-means placement",     "#ee7fac"),
 }
+COLD = ("MILP, cold start", "#6a4ce2")   # slot 7 (violet), only in scaling figure/table
 LP_COLOR = "#666666"
 CRITICAL = "#dc3c3d"          # status colour: disconnected UAV (always with x + label)
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
@@ -65,10 +66,10 @@ def savefig(fig, name):
 
 
 # ---------------------------------------------------------------- maps
-def draw_map(ax, inst, sites, title=None, show_disks=True, legend=False, msize=18):
+def draw_map(ax, inst, sites, title=None, show_disks=True, legend=False, msize=18, demand_s=3.2):
     from uavnet.evaluate import connected_component
     xy, w = inst.demand_xy, inst.w
-    ax.scatter(xy[:, 0] / 1000, xy[:, 1] / 1000, c=w, cmap=BLUES, s=3.2, marker="s",
+    ax.scatter(xy[:, 0] / 1000, xy[:, 1] / 1000, c=w, cmap=BLUES, s=demand_s, marker="s",
                linewidths=0, vmin=0, vmax=np.percentile(w, 99), zorder=1)
     sites = np.asarray(sites, dtype=int)
     conn = set(connected_component(inst, sites).tolist())
@@ -104,7 +105,7 @@ def draw_map(ax, inst, sites, title=None, show_disks=True, legend=False, msize=1
     ax.grid(False)
     ax.tick_params(length=2)
     if title:
-        ax.set_title(title, loc="left")
+        ax.set_title(title, loc="left", fontsize=7)
     if legend:
         from matplotlib.lines import Line2D
         h = [Line2D([], [], marker="*", ls="", mfc="#191919", mec="white", ms=9, label="Gateway"),
@@ -126,9 +127,9 @@ def fig_maps(E1):
     handles = None
     for ax, m in zip(axes, order):
         d = M[m]
-        t = (f"{METHODS[m][0]}\nserved {d['connected_pct']:.1f}%"
-             + (f" (claims {d['nominal_pct']:.1f}%)"
-                if d["nominal_pct"] - d["connected_pct"] > 0.05 else ""))
+        third = (f"claims {d['nominal_pct']:.1f}%, {d['n_connected']}/{d['n_uav']} linked"
+                 if d["n_connected"] < d["n_uav"] else f"all {d['n_uav']} UAVs linked")
+        t = f"{METHODS[m][0]}\nserved {d['connected_pct']:.1f}%\n{third}"
         h = draw_map(ax, inst, d["sites"], t, legend=(m == "milp"))
         handles = h or handles
         ax.set_xlabel("x (km)")
@@ -143,7 +144,7 @@ def fig_k(E2):
     rows, pop = E2["rows"], E2["population"]
     K = [r["K"] for r in rows]
     pct = lambda m, key="connected": [100 * num(r[m][key]) / pop for r in rows]  # noqa
-    fig, ax = plt.subplots(figsize=(COL1, 2.4))
+    fig, ax = plt.subplots(figsize=(COL1, 3.0))
     ax.plot(K, [100 * num(r["lp"]["bound"]) / pop for r in rows], color=LP_COLOR,
             ls=":", lw=1.2, label="LP relaxation bound")
     ax.plot(K, pct("mclp", "nominal"), color=METHODS["mclp"][1], ls="--", lw=1.2,
@@ -156,38 +157,36 @@ def fig_k(E2):
     ax.set_ylabel("Population served (%)")
     ax.set_xticks(K)
     ax.set_ylim(bottom=0)
-    ax.legend(loc="upper left", fontsize=6.3)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.45, -0.2), ncol=2, fontsize=6.3)
     savefig(fig, "fig_k")
 
 
 # ---------------------------------------------------------------- scaling
+def best_bound(r):
+    bs = [num(r[k]["bound"]) for k in ("milp", "milp_cold") if k in r]
+    return min(b for b in bs if not np.isnan(b))
+
+
 def fig_scaling(E3):
     rows = E3["rows"]
     nJ = [r["nJ"] for r in rows]
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(COL1, 1.9))
-    a1.plot(nJ, [r["milp"]["t"] for r in rows], color=METHODS["milp"][1], marker="o",
-            label="with neighbour cut")
-    ab = [r for r in rows if "milp_nocut" in r]
-    a1.plot([r["nJ"] for r in ab], [r["milp_nocut"]["t"] for r in ab], color=METHODS["milp"][1],
-            marker="s", ls="--", lw=1.2, label="without")
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(COL1, 1.95), sharey=True)
+    a1.plot(nJ, [100 * num(r["milp_cold"]["gap"]) for r in rows], color=COLD[1], marker="s",
+            lw=1.4, label="cold start")
+    a1.plot(nJ, [100 * num(r["milp"]["gap"]) for r in rows], color=METHODS["milp"][1],
+            marker="o", label="SA warm start")
+    a1.set_title("Certified MILP gap", loc="left")
+    a1.set_xlabel("Candidate sites |J|"); a1.set_ylabel("Gap (%)")
+    a1.legend(fontsize=6, loc="upper left")
     for m in ["sa", "greedy"]:
-        a1.plot(nJ, [r[m].get("t_mean", r[m]["t"]) for r in rows], color=METHODS[m][1],
-                marker="o", lw=1.2, label=METHODS[m][0].split()[-1])
-    tl = max(r["milp"]["t"] for r in rows)
-    a1.set_yscale("log"); a1.set_xlabel("Candidate sites |J|"); a1.set_ylabel("Time (s)")
-    a1.legend(fontsize=5.8, loc="lower right")
-    # gap of each method to the best known upper bound (MILP dual bound)
-    for m in ["milp", "sa", "greedy"]:
-        g = [100 * (num(r["milp"]["bound"]) - num(r[m]["connected"])) / num(r["milp"]["bound"])
-             for r in rows]
-        a2.plot(nJ, g, color=METHODS[m][1], marker="o", lw=2 if m == "milp" else 1.2,
-                label=METHODS[m][0].split()[-1] if m != "milp" else "MILP")
-    a2.set_xlabel("Candidate sites |J|"); a2.set_ylabel("Gap to MILP bound (%)")
+        g = [100 * (best_bound(r) - num(r[m]["connected"])) / best_bound(r) for r in rows]
+        a2.plot(nJ, g, color=METHODS[m][1], marker="o", lw=1.4, label=METHODS[m][0])
+    a2.set_title("Heuristic gap to best bound", loc="left")
+    a2.set_xlabel("Candidate sites |J|")
     a2.set_ylim(bottom=0)
-    a2.legend(fontsize=5.8)
+    a2.legend(fontsize=6, loc="upper left")
     fig.tight_layout(w_pad=0.6)
     savefig(fig, "fig_scaling")
-    return tl
 
 
 # ---------------------------------------------------------------- sensitivity
@@ -252,8 +251,9 @@ def table_methods(E1):
     lines = [r"\begin{tabular}{lrrrrr}", r"\toprule",
              r"Method & Claimed & Served & Conn. & Time & Gap \\",
              r" & (\%) & (\%) & UAVs & (s) & (\%) \\", r"\midrule"]
-    ub = num(M["milp"]["bound"])
-    for m in ["kmeans", "mclp", "greedy", "sa", "milp"]:
+    ub = best_bound(M)
+    names = dict({k: v[0] for k, v in METHODS.items()}, milp_cold=COLD[0])
+    for m in ["kmeans", "mclp", "greedy", "sa", "milp_cold", "milp"]:
         d = M[m]
         served = 100 * d["connected"] / pop
         if m == "sa":
@@ -263,7 +263,7 @@ def table_methods(E1):
             served_s = f"{served:.2f}"
             t = d["t"]
         gap = 100 * (ub - d["connected"]) / ub
-        lines.append(f"{METHODS[m][0]} & {d['nominal_pct']:.2f} & {served_s} & "
+        lines.append(f"{names[m]} & {d['nominal_pct']:.2f} & {served_s} & "
                      f"{d['n_connected']}/{d['n_uav']} & {fmt_t(t)} & {gap:.2f} \\\\")
     lines.append(r"\midrule")
     lines.append(f"LP relaxation (bound) & -- & {100*num(M['lp']['bound'])/pop:.2f} & -- & "
@@ -290,13 +290,14 @@ def table_robust(E5):
 
 def table_scaling(E3):
     lines = [r"\begin{tabular}{rrrrrrr}", r"\toprule",
-             r"$|J|$ & vars & cons & LP gap & Time (s) & Time (s) & MIP gap \\",
-             r" & & & (\%) & cut & no cut & (\%) \\", r"\midrule"]
+             r"$|J|$ & vars & cons & LP & \multicolumn{3}{c}{MILP gap (\%)} \\",
+             r" & & & gap (\%) & cold & warm & warm, no cut \\", r"\midrule"]
     for r in E3["rows"]:
-        lpg = 100 * (num(r["lp"]["bound"]) - num(r["milp"]["obj"])) / num(r["milp"]["obj"])
-        nc = fmt_t(r["milp_nocut"]["t"]) if "milp_nocut" in r else "--"
+        inc = max(num(r["milp"]["connected"]), num(r["milp_cold"]["connected"]))
+        lpg = 100 * (num(r["lp"]["bound"]) - inc) / inc
+        nc = f"{100*num(r['milp_nocut']['gap']):.2f}" if "milp_nocut" in r else "--"
         lines.append(f"{r['nJ']} & {r['milp']['n_vars']} & {r['milp']['n_cons']} & {lpg:.1f} & "
-                     f"{fmt_t(r['milp']['t'])} & {nc} & {100*num(r['milp']['gap']):.2f} \\\\")
+                     f"{100*num(r['milp_cold']['gap']):.2f} & {100*num(r['milp']['gap']):.2f} & {nc} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     (TAB / "table_scaling.tex").write_text("\n".join(lines) + "\n")
 

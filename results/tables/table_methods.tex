@@ -1,0 +1,15 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Claimed & Served & Conn. & Time & Gap \\
+ & (\%) & (\%) & UAVs & (s) & (\%) \\
+\midrule
+k-means placement & 37.79 & 0.00 & 0/10 & 0.08 & 100.00 \\
+MCLP, no backhaul & 43.23 & 0.00 & 0/10 & 0.13 & 100.00 \\
+Connected greedy & 29.67 & 29.67 & 10/10 & 0.00 & 14.85 \\
+Simulated annealing & 31.80 & 31.80 (31.27$\pm$0.32) & 10/10 & 0.45 & 8.74 \\
+MILP, cold start & 31.97 & 31.97 & 10/10 & 600 & 8.24 \\
+MILP, SA warm start & 31.97 & 31.97 & 10/10 & 600 & 8.24 \\
+\midrule
+LP relaxation (bound) & -- & 37.06 & -- & 3.04 & -- \\
+\bottomrule
+\end{tabular}

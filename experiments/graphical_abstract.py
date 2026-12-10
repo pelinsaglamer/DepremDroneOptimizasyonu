@@ -37,7 +37,7 @@ def main():
 
     # panel 1: problem
     a1 = fig.add_axes([0.015, 0.04, 0.27, 0.74])
-    draw_map(a1, inst, [], None, msize=30)
+    draw_map(a1, inst, [], None, msize=30, demand_s=9)
     a1.set_xticks([]); a1.set_yticks([])
     for s in a1.spines.values():
         s.set_visible(False)
@@ -51,7 +51,7 @@ def main():
 
     # panel 2: model
     a2 = fig.add_axes([0.30, 0.04, 0.22, 0.74]); a2.axis("off")
-    a2.set_title("2  Model: MILP solved to optimality", loc="left", fontsize=10.5, color=TEXT)
+    a2.set_title("2  Model: MILP + simulated annealing", loc="left", fontsize=10.5, color=TEXT)
     a2.add_patch(FancyBboxPatch((0.02, 0.06), 0.96, 0.86, boxstyle="round,pad=0.01,rounding_size=0.03",
                                 fc="#f5f5f5", ec="#d0d0d0", lw=0.8, transform=a2.transAxes))
     lines = [
@@ -60,11 +60,12 @@ def main():
         (r"$\sum_j x_j \leq K$", "fleet budget"),
         (r"flow $g\rightarrow$ every UAV", "multi-hop backhaul"),
         (r"$r_c$ = 373 m from LoS model", "air-to-ground physics"),
+        ("SA warm start + HiGHS", "incumbent + certified bound"),
     ]
     for k, (eq, note) in enumerate(lines):
-        y = 0.83 - k * 0.155
-        a2.text(0.07, y, eq, fontsize=11.5, color=TEXT, transform=a2.transAxes, va="center")
-        a2.text(0.07, y - 0.06, note, fontsize=8.5, color=TEXT2, transform=a2.transAxes,
+        y = 0.85 - k * 0.135
+        a2.text(0.07, y, eq, fontsize=11, color=TEXT, transform=a2.transAxes, va="center")
+        a2.text(0.07, y - 0.075, note, fontsize=8.5, color=TEXT2, transform=a2.transAxes,
                 va="center")
     for x0, x1 in [(0.285, 0.30), (0.52, 0.535)]:
         fig.patches.append(FancyArrowPatch((x0, 0.42), (x1, 0.42), transform=fig.transFigure,
@@ -72,11 +73,11 @@ def main():
 
     # panel 3: result maps
     a3 = fig.add_axes([0.54, 0.04, 0.22, 0.74])
-    draw_map(a3, inst, M["mclp"]["sites"], None, msize=26)
+    draw_map(a3, inst, M["mclp"]["sites"], None, msize=26, demand_s=5)
     a3.set_xticks([]); a3.set_yticks([])
     a3.set_title("Backhaul ignored", loc="left", fontsize=10.5, color=TEXT)
     a4 = fig.add_axes([0.765, 0.04, 0.22, 0.74])
-    draw_map(a4, inst, M["milp"]["sites"], None, msize=26)
+    draw_map(a4, inst, M["milp"]["sites"], None, msize=26, demand_s=5)
     a4.set_xticks([]); a4.set_yticks([])
     a4.set_title("Our MILP", loc="left", fontsize=10.5, color=TEXT)
     for ax in (a3, a4):
@@ -88,7 +89,7 @@ def main():
             transform=a3.transAxes, fontsize=9.5, color=TEXT, weight="bold",
             bbox=dict(fc="white", ec="none", alpha=0.85))
     gap = 100 * (M["milp"]["gap"] or 0)
-    tag = "proven optimal" if gap <= 0.011 else f"within {gap:.1f}% of optimum"
+    tag = "proven optimal" if gap <= 0.011 else f"certified gap \u2264 {gap:.1f}%"
     a4.text(0.03, 0.03, f"serves {M['milp']['connected_pct']:.1f}% ({tag})",
             transform=a4.transAxes, fontsize=9.5, color=TEXT, weight="bold",
             bbox=dict(fc="white", ec="none", alpha=0.85))
