@@ -1,0 +1,115 @@
+%======================================================================
+\section{Introduction}
+%======================================================================
+On 6 February 2023 two earthquakes of magnitude 7.8 and 7.5 struck south-eastern T\"urkiye. In the hours that followed, mobile voice and data service in the hardest-hit provinces, Hatay among them, became unavailable for long periods. The industry's own post-event report attributes most of the outage to loss of grid power and to base stations mounted on buildings that collapsed, rather than to damaged towers~\cite{telkoder2023}. Operators and humanitarian organisations responded by bringing in mobile base stations, generators and satellite (VSAT) vehicles~\cite{telkoder2023,etc2023}. These are exactly the hours in which survivors need to reach rescuers and rescue teams need to coordinate.
+
+Unmanned aerial vehicles (UAVs) that carry a small base station can restore coverage within minutes of arriving, because they do not depend on local power or on standing buildings~\cite{zeng2016,mozaffari2019,erdelj2017}. A UAV base station is useless, however, unless its traffic reaches the core network. After a disaster, the only reliable entry point is often a single satellite-backed gateway vehicle parked at the city edge. UAVs far from that vehicle must therefore relay each other's traffic over air-to-air links. Placement thus becomes a trade-off between two uses of every airframe: hovering over dense neighbourhoods to serve people, or hovering over empty space to act as a relay.
+
+Most UAV placement studies maximise coverage and either ignore backhaul or assume that every UAV has a direct link to the core~\cite{lyu2017,alzenad2017,kalantari2016}. This paper asks what that assumption costs in a realistic setting. Its contributions are:
+\begin{enumerate}
+\item A \emph{mixed-integer linear program (MILP)} for capacitated maximal covering with \emph{multi-hop backhaul connectivity to a gateway}. Connectivity is encoded by a polynomial-size single-commodity flow, the coverage radius is derived from a standard air-to-ground channel model~\cite{alhourani2014}, and a simple valid inequality makes the model several times faster to solve.
+\item A case study on central Antakya built from 16\,132 OpenStreetMap building footprints~\cite{osm,boeing2017}. It compares an exact solver (HiGHS branch-and-cut) with a path-ratio greedy heuristic, simulated annealing, and two backhaul-agnostic baselines.
+\item A critical evaluation covering optimality gaps, scaling, sensitivity to the radio parameters, and the fragility of optimal placements to a single UAV failure. The evaluation shows that backhaul-agnostic placements claim more coverage than any connected plan yet serve almost no one, and that coverage-optimal connected plans are chains with single points of failure.
+\end{enumerate}
+All code, data and figures are reproducible with one command.\footnote{Repository: \url{https://github.com/pelinsaglamer/DepremDroneOptimizasyonu}}
+
+%======================================================================
+\section{Related Work}
+%======================================================================
+\textbf{UAV base station placement.} Al-Hourani \emph{et al.}~\cite{alhourani2014} derived a probabilistic line-of-sight (LoS) model for air-to-ground links and showed that every environment has an altitude that maximises coverage radius. That model is now the standard building block for placement studies~\cite{mozaffari2019}. Lyu \emph{et al.}~\cite{lyu2017} cover a set of ground users with the fewest UAVs using a spiral heuristic. Alzenad \emph{et al.}~\cite{alzenad2017} place one UAV in 3-D to cover as many users as possible with the least transmit power. Kalantari \emph{et al.}~\cite{kalantari2016} use particle swarm optimisation to find the number and positions of UAVs. Surveys of disaster use cases~\cite{erdelj2017,shakhatreh2019} single out backhaul as an open issue, but the placement models above do not include it.
+
+\textbf{Covering location.} Choosing $K$ sites that cover the most weighted demand is the Maximal Covering Location Problem (MCLP)~\cite{church1974}. Without capacities, its objective is monotone submodular, so plain greedy achieves a $(1-1/e)$ approximation~\cite{nemhauser1978}, and budgeted variants remain tractable to approximate~\cite{khuller1999}. Requiring the open facilities to be connected through a Steiner tree gives the connected facility location family~\cite{swamy2004}. This family no longer has the submodular structure, and our problem belongs to it.
+
+\textbf{Connectivity in integer programs.} Connectivity can be imposed through exponentially many cut constraints or through compact flow formulations. Single-commodity flow models are the weakest in LP bound but the simplest to state and solve with an off-the-shelf solver~\cite{magnanti1995,wolsey1998}. We use one, measure its LP gap, and strengthen it with a cheap valid inequality.
+
+\textbf{Positioning.} Compared with prior UAV work, we (i) treat multi-hop backhaul as a hard constraint, (ii) solve to proven optimality or report a certified gap instead of relying only on metaheuristics, and (iii) use a real post-disaster city rather than uniform random users.
+
+%======================================================================
+\section{Problem Formulation}
+%======================================================================
+\subsection{Channel model and coverage radius}
+A UAV hovers at altitude $h$ above a ground user at horizontal distance $r$. Let $\theta=\arctan(h/r)$ be the elevation angle in degrees. Following~\cite{alhourani2014}, the mean path loss is
+\begin{equation}
+\mathrm{PL}(h,r)=\mathrm{FSPL}\big(\sqrt{h^2+r^2}\big)+P_{\mathrm{LoS}}\,\eta_{\mathrm{LoS}}+(1-P_{\mathrm{LoS}})\,\eta_{\mathrm{NLoS}},
+\end{equation}
+where $P_{\mathrm{LoS}}(\theta)=1/\big(1+a\,e^{-b(\theta-a)}\big)$, and $a$, $b$ and the excess losses $\eta$ are environment-specific constants (urban: $a{=}9.61$, $b{=}0.16$, $\eta_{\mathrm{LoS}}{=}1$\,dB, $\eta_{\mathrm{NLoS}}{=}20$\,dB at 2\,GHz). A user is served if $\mathrm{PL}\le \mathrm{PL}_{\max}$. Because $\mathrm{PL}$ increases with $r$ for fixed $h$, the coverage radius $r_c(h)=\max\{r:\mathrm{PL}(h,r)\le\mathrm{PL}_{\max}\}$ can be found by bisection. Fig.~\ref{fig:channel} shows $r_c(h)$. We fly at $h=120$\,m, close to the usual regulatory ceiling for small UAVs, with $\mathrm{PL}_{\max}=105$\,dB, which gives $r_c=373$\,m.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_channel.pdf}
+\caption{Coverage radius from the air-to-ground model~\cite{alhourani2014} at $\mathrm{PL}_{\max}=105$\,dB. The dotted line marks the operating altitude.}
+\label{fig:channel}
+\end{figure}
+
+\subsection{Sets and parameters}
+$I$ is the set of demand points (populated 100\,m cells) with weights $w_i$ (estimated residents). $J$ is the set of candidate hover sites on a square grid of spacing $s$, and $g$ is the gateway. $N(i)=\{j\in J: \|p_i-p_j\|\le r_c\}$ are the sites that can serve demand point $i$, and $I_j$ is the inverse map. The backhaul graph has an arc $(u,v)$ for every ordered pair of candidates at distance at most $R_b$, plus arcs $(g,v)$ for every candidate within $R_b$ of the gateway. We write $A$ for the arc set. $K$ is the fleet size and $C$ is the number of residents a UAV can serve, which models its finite radio capacity.
+
+\subsection{Decision variables}
+$x_j\in\{0,1\}$ equals 1 if a UAV hovers at site $j$. $z_{ij}\in[0,1]$ is the fraction of demand $i$ served by the UAV at $j$, for $j\in N(i)$. $f_{uv}\ge0$ is a fictitious commodity flowing on arc $(u,v)\in A$.
+
+\subsection{Model (P)}
+\begin{align}
+\max\;& \textstyle\sum_{i\in I}\sum_{j\in N(i)} w_i z_{ij} \label{eq:obj}\\
+\text{s.t.}\;& \textstyle\sum_{j\in N(i)} z_{ij}\le 1 && \forall i\in I \label{eq:once}\\
+& z_{ij}\le x_j && \forall i,\; j\in N(i) \label{eq:link}\\
+& \textstyle\sum_{i\in I_j} w_i z_{ij}\le C\,x_j && \forall j\in J \label{eq:cap}\\
+& \textstyle\sum_{j\in J} x_j\le K \label{eq:budget}\\
+& \textstyle\sum_{(g,v)\in A} f_{gv}=\sum_{j\in J} x_j \label{eq:source}\\
+& \textstyle\sum_{(u,j)\in A} f_{uj}-\sum_{(j,v)\in A} f_{jv}=x_j && \forall j\in J \label{eq:cons}\\
+& f_{uv}\le M_{uv}\,x_v,\;\; f_{uv}\le M_{uv}\,x_u && \forall (u,v)\in A \label{eq:couple}\\
+& x\in\{0,1\}^{|J|},\; z\ge0,\; f\ge0.\nonumber
+\end{align}
+The objective \eqref{eq:obj} counts people served. Constraint \eqref{eq:once} counts each person at most once, \eqref{eq:link} lets only deployed UAVs serve, \eqref{eq:cap} enforces radio capacity, and \eqref{eq:budget} limits the fleet. Connectivity comes from \eqref{eq:source}--\eqref{eq:couple}. The gateway emits one unit of flow for each deployed UAV, every deployed UAV absorbs exactly one unit, and flow may only travel on links whose two endpoints are deployed (the second inequality in \eqref{eq:couple} is dropped for gateway arcs). We use $M_{gv}=K$ and $M_{uv}=K-1$ otherwise, because a UAV keeps one unit and forwards at most $K-1$. A feasible flow exists if and only if every deployed UAV is reachable from $g$ through deployed UAVs, so \eqref{eq:source}--\eqref{eq:couple} are exactly the multi-hop backhaul requirement.
+
+\textbf{Valid inequality.} If site $j$ is not adjacent to the gateway, a UAV placed there needs at least one deployed neighbour:
+\begin{equation}
+x_j\le \textstyle\sum_{k:\,(k,j)\in A,\,k\ne g} x_k \qquad \forall j\in J\setminus N_A(g). \label{eq:cut}
+\end{equation}
+Every feasible solution of (P) already satisfies \eqref{eq:cut}. The inequality only removes fractional points of the LP relaxation, in which isolated sites receive a little flow through big-$M$ arcs.
+
+\textbf{Robust variant.} We also study a ``degree-2'' safeguard. It adds $\sum_{k\in\mathrm{adj}(j)}x_k+\mathbb{1}[j\sim g]\ge 2x_j$, so every deployed UAV has two backhaul neighbours.
+
+\subsection{Problem class}
+(P) is a \emph{mixed-integer linear program}: $|J|$ binary variables and $O(|I|\,\bar d+|A|)$ continuous ones, where $\bar d$ is the average $|N(i)|$. With $R_b=\infty$ and $C=\infty$ it reduces to the MCLP, which is NP-hard~\cite{church1974,garey1979}. (P) is therefore NP-hard as well. With the connectivity constraints it contains node-weighted Steiner-tree structure~\cite{swamy2004}. The objective is not submodular over connected sets, so the classical greedy guarantee~\cite{nemhauser1978} does not carry over. The formulation is compact (polynomial in $|I|+|J|$), but its LP relaxation is weakened by the big-$M$ couplings \eqref{eq:couple}. We quantify this weakness in Section~\ref{sec:results}.
+
+%======================================================================
+\section{Method}
+%======================================================================
+The model's structure guides the choice of methods. First, $|J|$ is a few hundred binaries and the rest of the model is linear. A modern branch-and-cut solver can therefore prove optimality on city-scale grids, so we use exact MILP as the reference method. Second, the flow block makes the LP relaxation weak, so we keep the LP bound to certify every heuristic. Third, the fleet must grow as a tree rooted at $g$, which suggests constructive heuristics that respect connectivity by design.
+
+\textbf{M2 Exact MILP.} We solve (P) with HiGHS~\cite{huangfu2018} (branch-and-cut with dual simplex) through SciPy~\cite{virtanen2020}, with a relative gap tolerance of $10^{-4}$ and a time limit. We always report the solver's dual bound, so a run that hits the time limit still gives a certified gap.
+
+\textbf{M3 LP relaxation.} We relax $x\in[0,1]^{|J|}$. The resulting value is an upper bound on any placement, and its distance to the MILP optimum measures how strong the formulation is.
+
+\textbf{M4 Path-ratio greedy.} Plain greedy fails here because a relay adds no coverage on its own, so greedy never chooses one. We instead grow a tree $T$ from $g$. In each round, a breadth-first search from $T\cup\{g\}$ gives, for every site $j$, the shortest relay path $\pi_j$ of new UAVs that connects $j$. Each path is scored by its marginal served population per new UAV, $\Delta(\pi_j)/|\pi_j|$, using residual demand. The best path that fits in the remaining budget is added (Alg.~\ref{alg:greedy}). This ratio rule is the classical remedy for budgeted coverage with non-uniform costs~\cite{khuller1999}. The search costs $O(K\,|J|\,(|J|+|A|))$ time.
+
+\begin{algorithm}[t]
+\caption{Path-ratio connected greedy (M4)}\label{alg:greedy}
+\begin{algorithmic}[1]
+\State $T\gets\emptyset$, residual demand $\rho\gets w$
+\While{$|T|<K$}
+  \State BFS from $T\cup\{g\}$: hop distance $d_j$, path $\pi_j$
+  \State $j^\star\gets\arg\max_{j:\,1\le d_j\le K-|T|}\;\Delta_\rho(\pi_j)/|\pi_j|$
+  \If{$\Delta_\rho(\pi_{j^\star})=0$} \textbf{break} \EndIf
+  \State $T\gets T\cup\pi_{j^\star}$; update $\rho$ by capacitated filling
+\EndWhile
+\State \Return $T$
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{M5 Simulated annealing.} SA~\cite{kirkpatrick1983} starts from the M4 solution and searches only connected sets with $|S|\le K$. It uses three moves: \emph{relocate} (remove one UAV and add one on the frontier of the rest), \emph{add} (on the frontier), and \emph{shift} (move one UAV to a neighbouring site). A move is rejected if a breadth-first search shows that it disconnects the set. Moves are scored by a fast surrogate: UAVs are visited in order, and each takes $\min(C,\text{residual demand in its disk})$, which is a lower bound on the exact capacitated value. The temperature decays geometrically from $T_0=0.02\,W/K$ by a factor of $10^{-3}$ over $2\times10^4$ iterations.
+
+\textbf{Baselines.} \emph{M0 k-means:} cluster the demand with population-weighted $k$-means and snap each centre to the nearest free site. This is what a field team might do by intuition. \emph{M1 MCLP:} solve (P) without \eqref{eq:source}--\eqref{eq:couple}, which gives the best placement if backhaul were free.
+
+\textbf{Independent evaluation.} To avoid trusting any method's own bookkeeping, every placement is re-scored by a separate evaluator. A breadth-first search from $g$ finds the UAVs that are actually connected. An exact transportation LP then assigns demand to those UAVs under the capacities. We report two numbers: \emph{claimed} coverage (all UAVs) and \emph{served} coverage (connected UAVs only). As a correctness check, the MILP optimum matches exhaustive enumeration of all connected site sets on 10 small instances ($|J|=16$, with and without capacity).
+
+%======================================================================
+\section{Experimental Setup}
+%======================================================================
+\textbf{Data.} The study area is a $4.5\times4.4$\,km box over central Antakya on both banks of the Orontes (Asi). We downloaded all OpenStreetMap building polygons with OSMnx~\cite{boeing2017}, which gave 16\,132 buildings of at least 20\,m$^2$. Residents per building are estimated as footprint area times number of storeys divided by 30\,m$^2$ per person. Under 1\% of buildings carry a \texttt{building:levels} tag, so we assume 4 storeys when the tag is missing. Aggregated to 100\,m cells, the data give $|I|=1332$ demand points and about 387\,000 residents. This figure is a proxy for where people live before the earthquake, not a census, and the results are therefore reported as percentages. The gateway, a satellite-backed vehicle, is placed on the south-eastern outskirts, where staging areas could be set up outside the collapse zone.
+
+\textbf{Parameters.} The default instance uses $s=300$\,m ($|J|=221$ sites that can serve or relay), $r_c=373$\,m, $R_b=800$\,m, $K=10$ and $C=20\,000$ residents per UAV. The capacity corresponds to about 300 simultaneously active users at a 1.5\% activity ratio. All parameters are listed in \texttt{experiments/config.py}.
+
+\textbf{Experiments.} E1 compares all methods on the default instance (Fig.~\ref{fig:maps}, Table~\ref{tab:methods}). E2 sweeps $K\in\{2,\dots,20\}$. E3 refines the grid ($s$ from 500 to 200\,m) to measure scaling, and also removes \eqref{eq:cut} as an ablation. E4 varies $R_b$, $C$, $h$ and the gateway position. E5 removes each UAV in turn to measure robustness to a single failure. SA is run with 5 seeds in E1 and 1 seed elsewhere.
+
+\textbf{Hardware and software.} Experiments ran on an Apple M5 Pro laptop (48\,GB RAM) with Python 3.12, SciPy 1.18.1 (bundled HiGHS), NumPy 2.5 and NetworkX 3.7. MILP time limits were 600\,s (E1, E5), 300\,s (E3) and 120\,s (E2, E4). Experiments ran as parallel processes, one experiment per core, with HiGHS default settings. The baselines for the heuristics are the k-means and MCLP placements. The reference for optimality is the MILP and its dual bound.
