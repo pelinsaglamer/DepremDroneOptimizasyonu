@@ -1,12 +1,12 @@
 %======================================================================
 \section{Results and Discussion}\label{sec:results}
 %======================================================================
-All percentages are shares of the estimated 387\,163 residents of the study area.
+All percentages in this section are given relative to the estimated 387\,163 residents of the study area.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_maps.pdf}
-\caption{Placements of $K=10$ UAVs over central Antakya (E1). Blue squares: estimated residents per 100\,m cell; star: satellite gateway. The two backhaul-agnostic placements (left) put every UAV over dense blocks but none of them can reach the gateway, so they serve nobody. Connected placements (right) spend 2--3 UAVs on a relay chain from the south-eastern outskirts and branch over the densest districts.}
+\caption{Placements of $K=10$ UAVs over central Antakya (E1). Blue squares: estimated residents per 100\,m cell; star: satellite gateway. The two placements that ignore backhaul (left) put all UAVs over dense areas, but none of them can reach the gateway. The connected placements (right) use 2--3 UAVs as a relay chain from the south-east and then branch over the densest districts.}
 \label{fig:maps}
 \end{figure*}
 
@@ -19,10 +19,10 @@ All percentages are shares of the estimated 387\,163 residents of the study area
 \resizebox{\columnwidth}{!}{\input{../results/tables/table_methods.tex}}
 \end{table}
 
-\subsection{Ignoring backhaul is not a small error}
-Table~\ref{tab:methods} and Fig.~\ref{fig:maps} contain the main finding. Placements that ignore backhaul look best on paper: the MCLP claims 43.2\% of residents and $k$-means claims 37.8\%. The nearest of their UAVs, however, is more than one backhaul hop from the gateway, so \emph{not one} UAV is connected and the population actually served is 0\%. This result is not specific to $K=10$. In E2 both baselines serve 0\% for every $K$ from 2 to 20 (Fig.~\ref{fig:k}), because coverage alone never rewards the empty relay positions near the gateway.
+\subsection{Effect of ignoring backhaul}
+The main result is given in Table~\ref{tab:methods} and Fig.~\ref{fig:maps}. When backhaul is ignored, the MCLP covers 43.2\% of the residents and $k$-means covers 37.8\%. However, even the closest UAV in these placements is more than one backhaul hop away from the gateway, so no UAV is connected and the served population is 0\%. The same happens for every $K$ between 2 and 20 in E2 (Fig.~\ref{fig:k}). The reason is that the area near the gateway has few residents, so a coverage objective alone never puts a UAV there.
 
-Connected methods serve 29.7\% (greedy), 31.8\% (SA, best seed) and 31.97\% (MILP). The MILP bound also lets us \emph{certify} the cost of connectivity. No connected placement can exceed the dual bound of 34.84\%, so connectivity costs at least $43.23-34.84=8.4$ percentage points, and at most $43.23-31.97=11.3$\,pp. This is a fifth to a quarter of the coverage that an unconnected plan promises.
+The connected methods serve 29.7\% (greedy), 31.8\% (SA, best seed) and 31.97\% (MILP). Using the dual bound of the MILP we can also bound the cost of connectivity. Since no connected placement can serve more than 34.84\%, connectivity costs at least $43.23-34.84=8.4$ percentage points (pp) and at most $43.23-31.97=11.3$\,pp, which is roughly 20--25\% of the coverage that the unconnected placement reports.
 
 \subsection{Fleet size}
 \begin{figure}[t]
@@ -31,9 +31,9 @@ Connected methods serve 29.7\% (greedy), 31.8\% (SA, best seed) and 31.97\% (MIL
 \caption{Population served versus fleet size (E2). The dashed line is what the backhaul-agnostic MCLP claims; what it actually serves is 0\% for every $K$, as is the $k$-means placement.}
 \label{fig:k}
 \end{figure}
-With two UAVs both act as relays and 0.7\% of residents are served (Fig.~\ref{fig:k}). After that, each extra UAV adds about 3.5\,pp (9.0\% at $K=4$ and 64.5\% at $K=20$), with no visible saturation up to $K=20$. The MILP is solved to optimality for $K\le6$ within the 120\,s limit. For $K\ge8$ it stops at the limit, and its certified gap narrows from 15\% to 4\% as $K$ grows. The greedy heuristic is optimal for $K\le4$ and loses up to 3.7\,pp ($K=8$). SA is never more than 1.9\,pp behind the MILP.
+With two UAVs, both are needed as relays and only 0.7\% of the residents are served (Fig.~\ref{fig:k}). After that, every additional UAV adds about 3.5\,pp on average (9.0\% at $K=4$ and 64.5\% at $K=20$), and the curve does not flatten up to $K=20$. The MILP is solved to optimality for $K\le6$ within 120\,s. For $K\ge8$ the time limit is reached, and the certified gap goes down from 15\% to 4\% as $K$ increases. Greedy finds the optimum for $K\le4$, and its largest loss is 3.7\,pp at $K=8$. SA is at most 1.9\,pp below the MILP.
 
-\subsection{Exact versus heuristic methods and scaling}
+\subsection{Exact and heuristic methods, scaling}
 \begin{table}[t]
 \centering
 \caption{Scaling with grid refinement (E3, 300\,s limit). The LP gap is measured to the best incumbent. ``No cut'' drops inequality~\eqref{eq:cut}.}
@@ -48,15 +48,15 @@ With two UAVs both act as relays and 0.7\% of residents are served (Fig.~\ref{fi
 \caption{Left: certified optimality gap of the MILP after 300\,s, with and without the SA incumbent. Right: gap of each heuristic to the best dual bound found.}
 \label{fig:scaling}
 \end{figure}
-Table~\ref{tab:scaling} and Fig.~\ref{fig:scaling} show where the exact approach breaks down. Grids with $|J|\le119$ (500\,m and 400\,m spacing) are solved to optimality in at most 26\,s. From $|J|=221$ onwards the 300\,s limit is reached with gaps of 12--22\%. The gaps come mostly from a weak bound, not from poor solutions. The LP relaxation alone is 14--16\% above the best incumbent, and branch-and-cut closes little of that gap. This is the known weakness of big-$M$ flow couplings~\cite{magnanti1995}. Refining the grid is worthwhile despite the cost: the best served share rises from 29.6\% ($s=500$\,m) to 34.5\% ($s=200$\,m) because UAVs can be positioned more precisely.
+Table~\ref{tab:scaling} and Fig.~\ref{fig:scaling} show how the exact method scales. The grids with $|J|\le119$ (500\,m and 400\,m spacing) are solved to optimality in at most 26\,s. For $|J|\ge221$ the 300\,s limit is reached and the gaps are 12--22\%. We think these gaps are mostly caused by the bound and not by bad solutions: the LP relaxation is already 14--16\% above the best solution, and branch-and-cut reduces this only a little. This is a known problem of big-$M$ flow formulations~\cite{magnanti1995}. A finer grid still pays off, because the UAVs can be placed more precisely; the best served share increases from 29.6\% ($s=500$\,m) to 34.5\% ($s=200$\,m).
 
-\textbf{Warm start.} On the largest grid, the cold MILP stops at 31.9\% with a 21.5\% gap. Seeded with the SA solution, it keeps 34.5\% and certifies a 12.5\% gap. Warm-starting is not uniformly better, though. On the 221-site grid the cold run found 31.97\%, while the warm run kept the SA incumbent (31.4\%) for the whole 300\,s. The search path of branch-and-cut depends on the starting incumbent, so we recommend running both, as E1 does.
+\textbf{Warm start.} On the largest grid, the cold MILP ends at 31.9\% with a 21.5\% gap, while the run started from the SA solution ends at 34.5\% with a 12.5\% gap. This was not the case on every grid. On the 221-site grid the cold run found 31.97\%, but the warm run stayed at the SA solution (31.4\%) for the full 300\,s. Since the search of branch-and-cut depends on the starting solution, we ran both versions in E1.
 
-\textbf{Valid inequality.} Adding \eqref{eq:cut} tightens the LP bound by only 0.2--1.8\%. It shortens solve time on the 119-site grid (12\,s versus 17\,s) and changes nothing that can be measured on larger grids. The inequality is cheap and harmless, but it is not where the difficulty lies.
+\textbf{Valid inequality.} Inequality \eqref{eq:cut} improves the LP bound by only 0.2--1.8\%. On the 119-site grid it reduces the solution time from 17\,s to 12\,s, but on the larger grids we did not see a measurable difference. So it does not hurt, but it does not solve the main problem either.
 
-\textbf{Row generation (E7).} Separating node-separator cuts sounds attractive, because the MCLP subproblem solves in 0.1\,s. In practice each round removes only the current disconnected pattern, and the solver moves to a neighbouring one. After 15 rounds and 600\,s the bound had fallen only from 41.9\% to 40.2\%, still above the flow LP bound of 37.1\%, and no connected incumbent had been found. For this geometry, the compact flow model is the better exact formulation.
+\textbf{Row generation (E7).} We expected row generation to work well, since the MCLP subproblem is solved in about 0.1\,s. In practice, each round only removes the current disconnected solution, and the next solution is usually a similar disconnected one. After 15 rounds and 600\,s the bound went down only from 41.9\% to 40.2\%, which is still higher than the LP bound of the flow model (37.1\%), and no connected solution was found. For our instances the flow model therefore worked better.
 
-\textbf{Heuristics.} SA runs in under 2\,s on every grid, and its result is never more than 0.9\,pp behind the best MILP incumbent. Its seed-to-seed standard deviation is 0.3\,pp. Greedy takes milliseconds and loses 0.2--3.5\,pp. Its gap to the \emph{bound} (Fig.~\ref{fig:scaling}, right) is larger, but part of that is looseness of the bound rather than heuristic error. Overall, a near-optimal plan is available in about one second, and the MILP's role is to improve that plan or certify how far it can be from optimal.
+\textbf{Heuristics.} SA takes less than 2\,s on all grids and is at most 0.9\,pp below the best MILP solution; the standard deviation over seeds is 0.3\,pp. Greedy runs in milliseconds and is 0.2--3.5\,pp below the MILP. The gap to the \emph{bound} in Fig.~\ref{fig:scaling} (right) is larger, but part of it comes from the weak bound and not from the heuristics. In short, a good placement can be found in about one second, and the MILP is useful for improving it and for showing how far it can be from the optimum.
 
 \subsection{Sensitivity}
 \begin{figure*}[t]
@@ -65,15 +65,15 @@ Table~\ref{tab:scaling} and Fig.~\ref{fig:scaling} show where the exact approach
 \caption{Sensitivity of the served population (E4, $K=10$, 120\,s limit) to the backhaul range, the per-UAV capacity, and the altitude (with the resulting coverage radius).}
 \label{fig:sens}
 \end{figure*}
-Fig.~\ref{fig:sens} varies one parameter at a time around the default.
+In Fig.~\ref{fig:sens} one parameter is changed at a time while the others keep their default values.
 
-\emph{Backhaul range} has the largest effect. Shrinking $R_b$ from 800\,m to 500\,m drops service from 31.4\% to 19.1\%, because more airframes are needed as relays. Extending it to 1300\,m raises service to 39.9\%. At that range the MILP is solved to optimality and equals its LP bound, because connectivity is almost free.
+The \emph{backhaul range} has the largest effect. When $R_b$ is reduced from 800\,m to 500\,m, the served population drops from 31.4\% to 19.1\% because more UAVs have to be used as relays. With 1300\,m it increases to 39.9\%. At this range the MILP is solved to optimality and its value equals the LP bound, since connectivity is almost never a limitation.
 
-\emph{Capacity} binds only below about 20\,000 residents per UAV. At $C=10\,000$ the fleet can serve at most 25.8\% in total and serves 21.4\%. From $C=20\,000$ upward the result no longer changes, because geometry and backhaul become the limiting factors.
+The \emph{capacity} only matters below about 20\,000 residents per UAV. With $C=10\,000$ the whole fleet can serve at most 25.8\%, and 21.4\% is served. For $C\ge20\,000$ the result does not change, because the coverage radius and the backhaul are the limiting factors.
 
-\emph{Altitude} trades path loss against line-of-sight probability (Fig.~\ref{fig:channel}). Raising $h$ from 60\,m to 200\,m widens $r_c$ from 279\,m to 499\,m and service from 18.4\% to 40.5\%. Regulatory ceilings on altitude are therefore a real cost in this setting.
+For the \emph{altitude}, there is a trade-off between path loss and line-of-sight probability (Fig.~\ref{fig:channel}). Increasing $h$ from 60\,m to 200\,m increases $r_c$ from 279\,m to 499\,m and the served population from 18.4\% to 40.5\%. This means that legal altitude limits have a clear cost in this problem.
 
-\emph{Gateway position} is the most actionable parameter. Moving the gateway vehicle from the south-eastern outskirts to the western edge or to the city centre raises service from 32.0\% to 39.8\% and 40.3\%. With an average of 3.5\,pp per UAV (E2), this equals 2--3 extra UAVs and costs nothing but a decision about where to park the vehicle. The model can therefore also be used to choose the gateway site.
+The \emph{gateway position} is the parameter that is easiest to change in practice. If the gateway vehicle is moved from the south-eastern edge to the western edge or to the city centre, the served population increases from 32.0\% to 39.8\% and 40.3\%, respectively. With about 3.5\,pp per UAV (E2), this is similar to adding 2--3 UAVs, only by parking the vehicle somewhere else. The model can therefore also help to choose where the gateway should be.
 
 \subsection{Robustness to a single UAV failure}
 \begin{table}[t]
@@ -84,14 +84,14 @@ Fig.~\ref{fig:sens} varies one parameter at a time around the default.
 \setlength{\tabcolsep}{3.5pt}
 \input{../results/tables/table_robust.tex}
 \end{table}
-Table~\ref{tab:robust} shows the weakest property of every coverage-optimal plan: they are \emph{trees}. In the MILP placement, 7 of the 10 UAVs are articulation points. One random failure halves the expected service (from 32.0\% to 16.5\%), and losing the UAV next to the gateway disconnects the whole network, so the worst case is 0\%. The heuristics behave the same way. The ``degree-2'' safeguard costs 1.3\,pp of coverage but buys almost nothing: expected service after a failure stays at 16.3\%, the worst case stays at 0\%, and 6 UAVs are still cut vertices. A requirement that each UAV have two neighbours is local, while survivability is a global property. The UAV next to the gateway remains a single point of failure unless the model asks for two node-disjoint paths to $g$. This would require one flow per UAV or 2-connectivity cuts, and it is left to future work. For practitioners, this result means that coverage-optimal plans need a spare UAV kept in reserve near the gateway.
+Table~\ref{tab:robust} shows that all the coverage-optimal placements are \emph{trees}. In the MILP placement, 7 of the 10 UAVs are articulation points. If one random UAV fails, the expected served population drops to about half (from 32.0\% to 16.5\%), and if the UAV next to the gateway fails the whole network is disconnected, so the worst case is 0\%. The heuristic placements show the same behaviour. The degree-2 constraint costs 1.3\,pp of coverage but does not help much: the expected value after a failure is 16.3\%, the worst case is still 0\%, and 6 UAVs are still cut vertices. The reason is that the degree constraint is local, while surviving a failure depends on the whole network. The UAV next to the gateway stays a single point of failure unless every UAV has two node-disjoint paths to $g$, which would need one flow per UAV or 2-connectivity cuts. We leave this for future work. In practice, this result suggests keeping a spare UAV near the gateway.
 
 \subsection{Threats to validity}
-(i) Population comes from building footprints with an assumed number of storeys (fewer than 1\% of buildings are tagged) and describes the city \emph{before} the earthquake. Absolute counts are therefore uncertain, while comparisons between methods use the same weights and are not affected. (ii) The coverage disk is a mean path-loss model. It ignores interference between UAVs, shadowing variance and building-level blockage. (iii) Time-limited results were obtained with 7 experiments running in parallel on one laptop. Reported gaps may thus be somewhat pessimistic, but every reported bound is valid.
+(i) The population is estimated from building footprints with an assumed number of storeys (fewer than 1\% of buildings have this tag), and it describes the city \emph{before} the earthquake. The absolute numbers are uncertain, but all methods use the same weights, so the comparison between them is not affected. (ii) The coverage disk is based on mean path loss and does not include interference between UAVs, shadowing or blockage by individual buildings. (iii) The time-limited runs were done with 7 experiments in parallel on one laptop, so the gaps may be somewhat larger than on a dedicated machine; the reported bounds are still valid.
 
 %======================================================================
 \section{Conclusion and Limitations}
 %======================================================================
-We modelled post-earthquake UAV base-station placement as a capacitated maximal covering MILP with flow-based multi-hop backhaul to a single gateway. We solved it with HiGHS, used simulated annealing to warm-start the solver, and evaluated every plan with an independent connectivity-aware evaluator on real building data from Antakya. Four conclusions follow. First, backhaul-agnostic placement is not an approximation of the problem: it serves 0\% of residents while claiming up to 43\%, and the certified cost of connectivity is 8.4--11.3\,pp. Second, simulated annealing finds plans within about 1\,pp of the best MILP solution in under 2\,s. The exact solver proves optimality on coarse grids and gives certified gaps of 12--22\% on fine grids, where the main obstacle is the weak big-$M$ relaxation. Row generation with separator cuts did not do better. Third, where the gateway is parked matters as much as 2--3 extra UAVs. Fourth, coverage-optimal plans are fragile trees, and local degree constraints do not repair this.
+In this project we modelled the placement of UAV base stations after an earthquake as a capacitated maximal covering MILP, with multi-hop backhaul to a single gateway modelled by a flow. The model was solved with HiGHS using a simulated annealing start, and all placements were checked with a separate evaluator on building data from Antakya. The placements that ignore backhaul report up to 43\% coverage but serve 0\% in our instances, and the cost of connectivity is between 8.4 and 11.3\,pp. Simulated annealing gets within about 1\,pp of the best MILP solution in less than 2\,s. The MILP is solved to optimality on coarse grids, while on fine grids the gaps are 12--22\%, mainly because of the weak big-$M$ relaxation; row generation did not perform better. We also saw that the gateway position has about the same effect as 2--3 extra UAVs, and that the optimal placements are trees that are sensitive to a single failure, which a local degree constraint does not fix.
 
-\textbf{Limitations.} The model is static and two-dimensional. It ignores flight endurance, battery swaps, user mobility, interference and backhaul throughput limits. It assumes a fixed altitude, a single gateway, and a population estimated before the earthquake. Natural next steps are a time-expanded model that rotates UAVs for battery swaps, multiple gateways, survivable (2-connected) backhaul, and demand weighted by damage maps.
+\textbf{Limitations.} The model is static and two-dimensional, and it does not include flight time, battery changes, user mobility, interference or backhaul capacity. We also assume a fixed altitude, one gateway and a population estimate from before the earthquake. Possible extensions are a time-expanded model where UAVs are rotated for battery changes, more than one gateway, a 2-connected backhaul for robustness, and demand weighted with damage maps.
