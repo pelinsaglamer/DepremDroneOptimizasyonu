@@ -20,8 +20,10 @@ with greedy, simulated annealing and backhaul-agnostic baselines.
 | `src/uavnet/heuristics.py` | k-means, MCLP greedy, path-ratio connected greedy, simulated annealing |
 | `src/uavnet/evaluate.py` | Independent evaluator (BFS connectivity + capacitated assignment LP), failure analysis |
 | `experiments/config.py` | **Every parameter used in the paper** |
-| `experiments/run_all.py` | Runs experiments E1–E6 → `results/raw/*.json` |
-| `experiments/make_figures.py` | Figures (`results/figures`), LaTeX tables (`results/tables`), graphical abstract |
+| `experiments/run_all.py` | Runs experiments E1–E7 → `results/raw/*.json` |
+| `experiments/make_figures.py` | Figures (`results/figures`), LaTeX tables (`results/tables`) |
+| `experiments/graphical_abstract.py` | Graphical abstract (`graphical_abstract/`) |
+| `experiments/check_numbers.py` | Checks every number quoted in the paper text against `results/raw` |
 | `tests/` | MILP vs exhaustive search on small instances |
 | `paper/` | IEEE LaTeX source |
 
@@ -30,8 +32,9 @@ with greedy, simulated annealing and backhaul-agnostic baselines.
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 pytest -q tests                       # correctness check (~1 s)
-python experiments/run_all.py         # all experiments + figures (~1-2 h, parallel)
+python experiments/run_all.py --jobs 7   # all experiments + figures (~40 min on 7 cores)
 python experiments/run_all.py --figures   # redraw figures/tables only
+python experiments/check_numbers.py      # paper text vs raw results (77 claims)
 cd paper && tectonic main.tex         # or upload paper/ + results/figures to Overleaf
 ```
 The OSM extract used in the paper is cached in `data/raw/antakya_buildings.csv`
@@ -45,3 +48,4 @@ The OSM extract used in the paper is cached in `data/raw/antakya_buildings.csv`
 | E4 | Sensitivity: R_b, C, altitude, gateway | Fig. sensitivity |
 | E5 | Single-UAV failure robustness, degree-2 variant | Table robustness |
 | E6 | Channel model | Fig. channel |
+| E7 | Row generation with node-separator cuts (alternative exact method) | Text, Sec. VI-C |

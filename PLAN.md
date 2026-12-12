@@ -329,6 +329,10 @@ Varsayılan parametreler (`experiments/config.py`): h=120 m, PL_max=105 dB, kent
 - [x] `run_all.py` ve `make_figures.py`
 - [x] Deneylerin tamamlanması ve sonuçların dondurulması (`v1-results`)
 - [x] Makale tam taslağı (`paper/main.tex`, 7 sayfa)
-- [x] Grafiksel özet (ilk sürüm; Gün 3'te son rötuş)
-- [ ] README, `requirements.txt` ve GitHub
-- [ ] Son kontrol: Her sayı ve şekil `run_all.py` tarafından üretiliyor mu?
+- [x] Grafiksel özet (12 Ara: başlık hizası, etiket ve alt yazı çakışmaları düzeltildi)
+- [x] README ve `requirements.txt` (12 Ara: eksik `highspy` eklendi, E7 ve yeni betikler README'ye yazıldı)
+- [x] Sayı kontrolü: `experiments/check_numbers.py`, 77/77 iddia tutuyor. İki yuvarlama hatası düzeltildi: LP boşluğu %13–16 yerine %14–16, R_b=500 için %19,2 yerine %19,1.
+- [x] Kaynak doğrulaması (12 Ara). TELKODER olarak geçen kaynak aslında SBB'nin "2023 Kahramanmaraş and Hatay Earthquakes Report" raporu (s. 86–89); künye ve giriş cümlesi düzeltildi. Doğrulanamayan ETC atfı ve hiç atıf almayan bertsimas2004 çıkarıldı. Kalan 21 kaynak klasik ve künyeleri kontrol edildi.
+- [x] `SUNUM_VE_SORULAR.md`: Türkçe sunum akışı ve olası hoca soruları
+- [ ] Yazar bilgisi (ad, bölüm, üniversite): kullanıcıdan bekleniyor
+- [ ] 13 Ara: temiz klon ve kurulum testi, son PDF, teslim paketi

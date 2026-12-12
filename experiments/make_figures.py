@@ -183,7 +183,7 @@ def fig_scaling(E3):
         a2.plot(nJ, g, color=METHODS[m][1], marker="o", lw=1.4, label=METHODS[m][0])
     a2.set_title("Heuristic gap to best bound", loc="left")
     a2.set_xlabel("Candidate sites |J|")
-    a2.set_ylim(bottom=0)
+    a2.set_ylim(0, 28)  # headroom so the legends sit above the curves
     a2.legend(fontsize=6, loc="upper left")
     fig.tight_layout(w_pad=0.6)
     savefig(fig, "fig_scaling")

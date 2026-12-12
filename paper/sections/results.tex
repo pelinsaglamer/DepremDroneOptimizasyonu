@@ -48,7 +48,7 @@ With two UAVs both act as relays and 0.7\% of residents are served (Fig.~\ref{fi
 \caption{Left: certified optimality gap of the MILP after 300\,s, with and without the SA incumbent. Right: gap of each heuristic to the best dual bound found.}
 \label{fig:scaling}
 \end{figure}
-Table~\ref{tab:scaling} and Fig.~\ref{fig:scaling} show where the exact approach breaks down. Grids with $|J|\le119$ (500\,m and 400\,m spacing) are solved to optimality in at most 26\,s. From $|J|=221$ onwards the 300\,s limit is reached with gaps of 12--22\%. The gaps come mostly from a weak bound, not from poor solutions. The LP relaxation alone is 13--16\% above the best incumbent, and branch-and-cut closes little of that gap. This is the known weakness of big-$M$ flow couplings~\cite{magnanti1995}. Refining the grid is worthwhile despite the cost: the best served share rises from 29.6\% ($s=500$\,m) to 34.5\% ($s=200$\,m) because UAVs can be positioned more precisely.
+Table~\ref{tab:scaling} and Fig.~\ref{fig:scaling} show where the exact approach breaks down. Grids with $|J|\le119$ (500\,m and 400\,m spacing) are solved to optimality in at most 26\,s. From $|J|=221$ onwards the 300\,s limit is reached with gaps of 12--22\%. The gaps come mostly from a weak bound, not from poor solutions. The LP relaxation alone is 14--16\% above the best incumbent, and branch-and-cut closes little of that gap. This is the known weakness of big-$M$ flow couplings~\cite{magnanti1995}. Refining the grid is worthwhile despite the cost: the best served share rises from 29.6\% ($s=500$\,m) to 34.5\% ($s=200$\,m) because UAVs can be positioned more precisely.
 
 \textbf{Warm start.} On the largest grid, the cold MILP stops at 31.9\% with a 21.5\% gap. Seeded with the SA solution, it keeps 34.5\% and certifies a 12.5\% gap. Warm-starting is not uniformly better, though. On the 221-site grid the cold run found 31.97\%, while the warm run kept the SA incumbent (31.4\%) for the whole 300\,s. The search path of branch-and-cut depends on the starting incumbent, so we recommend running both, as E1 does.
 
@@ -67,7 +67,7 @@ Table~\ref{tab:scaling} and Fig.~\ref{fig:scaling} show where the exact approach
 \end{figure*}
 Fig.~\ref{fig:sens} varies one parameter at a time around the default.
 
-\emph{Backhaul range} has the largest effect. Shrinking $R_b$ from 800\,m to 500\,m drops service from 31.4\% to 19.2\%, because more airframes are needed as relays. Extending it to 1300\,m raises service to 39.9\%. At that range the MILP is solved to optimality and equals its LP bound, because connectivity is almost free.
+\emph{Backhaul range} has the largest effect. Shrinking $R_b$ from 800\,m to 500\,m drops service from 31.4\% to 19.1\%, because more airframes are needed as relays. Extending it to 1300\,m raises service to 39.9\%. At that range the MILP is solved to optimality and equals its LP bound, because connectivity is almost free.
 
 \emph{Capacity} binds only below about 20\,000 residents per UAV. At $C=10\,000$ the fleet can serve at most 25.8\% in total and serves 21.4\%. From $C=20\,000$ upward the result no longer changes, because geometry and backhaul become the limiting factors.
 
